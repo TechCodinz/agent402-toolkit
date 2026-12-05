@@ -26,7 +26,7 @@ Set an LLM key for CrewAI (pick one):
 ```bash
 export OPENAI_API_KEY="..."        # OpenAI (default model)
 # or
-export GEMINI_API_KEY="..."        # Google Gemini
+export GEMINI_API_KEY="..."        # Google Gemini (model gemini/gemini-2.5-flash)
 ```
 
 ## Run

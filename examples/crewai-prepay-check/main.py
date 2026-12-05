@@ -26,11 +26,29 @@ from tool import X402PrePayCheckTool
 LIVE_ENDPOINT = "https://api.xynaptic.io/v1/crypto-price"
 
 
-def run_with_agent(url: str) -> str:
-    """Run the check through a CrewAI agent and return its answer."""
-    from crewai import Agent, Crew, Task
+def _select_llm():
+    """Pick the LLM for the agent, or None for CrewAI's default.
 
-    checker = Agent(
+    A Gemini key on its own (no OpenAI key) selects
+    ``gemini/gemini-2.5-flash``; otherwise CrewAI's default (OpenAI)
+    applies. Returning None leaves the Agent's default untouched.
+    """
+    if os.environ.get("GEMINI_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
+        from crewai import LLM
+
+        return LLM(model="gemini/gemini-2.5-flash")
+    return None
+
+
+def build_checker_agent():
+    """Build the x402 pre-pay check agent."""
+    from crewai import Agent
+
+    kwargs = {}
+    llm = _select_llm()
+    if llm is not None:
+        kwargs["llm"] = llm
+    return Agent(
         role="x402 payment checker",
         goal=(
             "Check an x402 endpoint before any payment is made and report "
@@ -43,7 +61,15 @@ def run_with_agent(url: str) -> str:
         ),
         tools=[X402PrePayCheckTool()],
         verbose=True,
+        **kwargs,
     )
+
+
+def run_with_agent(url: str) -> str:
+    """Run the check through a CrewAI agent and return its answer."""
+    from crewai import Crew, Task
+
+    checker = build_checker_agent()
     task = Task(
         description=(
             f"Run the x402 pre-pay check on {url}. Report the price the "

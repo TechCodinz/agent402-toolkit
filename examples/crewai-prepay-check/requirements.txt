@@ -1,1 +1,1 @@
-crewai==1.15.50
+crewai[google-genai]==1.15.50
