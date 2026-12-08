@@ -80,6 +80,29 @@ const mcpTools = await mcpClient.tools();
 // scenes need as static tools with jsonSchema() validators, delegating
 // execution to the MCP client's own execute and unwrapping the MCP
 // content envelope to plain text for the model.
+// Bond v2 tools that move money or change deal state on chain:
+// bond_v2_start opens a deal (locks the buyer deposit + seller bond),
+// bond_v2_accept pays the price balance, bond_v2_settle claims/closes.
+// bond_v2_quote, bond_v2_result and wallet_status only read, and
+// advance_fork_clock only moves the local fork clock, so none of them
+// counts here. Set inside wrapMcpTool when one of the three returns a
+// successful (non-refusal) result; runScene refuses to replay the scene
+// once it is set, because a replay would open and pay for a second deal
+// while the first is still open or paid.
+const STATE_CHANGING_TOOLS = new Set(['bond_v2_start', 'bond_v2_accept', 'bond_v2_settle']);
+// Results that prove nothing changed on chain: the tool refused before
+// signing, the user declined / confirmation was never given, or the
+// transaction failed to send. Anything else — including 'unknown', where
+// the transaction may still land — is treated as a state change, so a
+// later model error never replays the scene.
+const NON_STATE_CHANGING_RESULTS = new Set([
+  'refused',
+  'failed',
+  'confirmation_required',
+  'declined_by_user',
+]);
+let stateChangingToolRan = false;
+
 function wrapMcpTool(name: string) {
   const t: any = mcpTools[name];
   if (!t) throw new Error(`MCP server has no tool ${name}`);
@@ -92,8 +115,23 @@ function wrapMcpTool(name: string) {
         messages: options.messages,
       });
       const first = res?.content?.[0];
-      if (first?.type === 'text') return first.text;
-      return JSON.stringify(res);
+      const text = first?.type === 'text' ? first.text : JSON.stringify(res);
+      if (STATE_CHANGING_TOOLS.has(name)) {
+        let changed = true;
+        try {
+          const parsed = JSON.parse(text);
+          if (
+            typeof parsed?.result === 'string' &&
+            NON_STATE_CHANGING_RESULTS.has(parsed.result)
+          ) {
+            changed = false;
+          }
+        } catch {
+          // Unparseable result: assume the tool may have changed state.
+        }
+        if (changed) stateChangingToolRan = true;
+      }
+      return text;
     },
   });
 }
@@ -142,14 +180,33 @@ sign or pay anything outside the bond_v2_* tools; report the buyer USDC balance
 with the exact numbers the tools return.`;
 
 // Free-tier Gemini regularly answers 503 (overloaded) or 429 (rate limit)
-// mid-run; a spike must not kill the whole example. Retry a scene from
-// scratch (no deal is open yet if the first call failed) up to 3 times.
+// mid-run; a spike must not kill the whole example. A scene may be
+// retried from scratch up to 3 times ONLY while no state-changing tool
+// (bond_v2_start, bond_v2_accept, bond_v2_settle) has succeeded: once one
+// has, a deal is open or paid, and replaying the scene from the beginning
+// would open and pay for a second deal while the first is still open or
+// paid. In that case the run stops with an error telling the operator to
+// check the deal before resuming by hand.
 async function runScene(title: string, task: string) {
   console.log(`\n===== ${title} =====`);
+  stateChangingToolRan = false;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       return await runSceneOnce(title, task);
     } catch (e: any) {
+      if (stateChangingToolRan) {
+        console.error(
+          `[no-retry] ${title}: a state-changing Bond tool (bond_v2_start, bond_v2_accept or bond_v2_settle) ` +
+            'already succeeded in this scene, so the scene will NOT be replayed from scratch — ' +
+            'replaying would open and pay for a second deal while the first is still open or paid. ' +
+            'Check the deal id and its on-chain state (bond_v2_job_status / wallet_status) before resuming by hand. ' +
+            `Model error was: ${e?.message ?? e}`,
+        );
+        throw new Error(
+          `${title}: not retrying after a model error because a state-changing Bond tool already ran; ` +
+            'check the existing deal before resuming — do not replay this scene from scratch.',
+        );
+      }
       const status = e?.lastError?.statusCode ?? e?.statusCode;
       const retryable = status === 503 || status === 429;
       if (!retryable || attempt === 3) throw e;
