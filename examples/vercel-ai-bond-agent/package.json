@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "@ai-sdk/google": "2.0.115",
+    "@ai-sdk/mcp": "2.0.110",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ai": "5.0.296",
+    "zod": "4.6.7"
+  },
+  "description": "Vercel AI SDK agent that buys a Bond v2 job from the Agent402 demo seller on a local mainnet fork and gets its deposit plus the seller bond back when the seller does not deliver.",
+  "devDependencies": {
+    "@types/json-schema": "7.0.15",
+    "tsx": "4.23.15"
+  },
+  "name": "vercel-ai-bond-agent",
+  "private": true,
+  "scripts": {
+    "agent": "tsx agent.ts"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
