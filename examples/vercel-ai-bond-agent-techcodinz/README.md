@@ -47,8 +47,8 @@ surfpool start --network mainnet --no-tui
 npx tsx packages/pay-mcp/examples/bond-v2-demo/demo.ts --serve
 
 # 3. install this example once, then run the agent (paste the config path from terminal 2)
-npm --prefix examples/vercel-ai-bond-agent install
-GOOGLE_GENERATIVE_AI_API_KEY=<your key> npm --prefix examples/vercel-ai-bond-agent run agent -- /tmp/bond-v2-demo-XXX/mcp-config.json
+npm --prefix examples/vercel-ai-bond-agent-techcodinz install
+GOOGLE_GENERATIVE_AI_API_KEY=<your key> npm --prefix examples/vercel-ai-bond-agent-techcodinz run agent -- /tmp/bond-v2-demo-XXX/mcp-config.json
 ```
 
 The agent prints every tool call and result, then its answer for each
@@ -69,7 +69,7 @@ scene, with the buyer USDC balance before, after open, and after settle.
   other env value from the demo's printed config is passed through
   unchanged.
 - **No payment code touched.** This example only adds
-  `examples/vercel-ai-bond-agent/`; it does not change any payment code,
+  `examples/vercel-ai-bond-agent-techcodinz/`; it does not change any payment code,
   rules, limits, keys, wallets, or signing.
 
 ## Versions used

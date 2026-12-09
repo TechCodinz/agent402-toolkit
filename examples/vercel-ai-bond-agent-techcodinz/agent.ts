@@ -16,7 +16,7 @@
 //   1. surfpool start --network mainnet --no-tui
 //   2. npx tsx packages/pay-mcp/examples/bond-v2-demo/demo.ts --serve
 //      (note the MCP config path it prints, e.g. /tmp/bond-v2-demo-XXX/mcp-config.json)
-//   3. GOOGLE_GENERATIVE_AI_API_KEY=<your key> npm --prefix examples/vercel-ai-bond-agent run agent -- <mcp-config-path>
+//   3. GOOGLE_GENERATIVE_AI_API_KEY=<your key> npm --prefix examples/vercel-ai-bond-agent-techcodinz run agent -- <mcp-config-path>
 //
 // No mainnet mode, no wallet with real funds, no key files committed: the
 // MCP config points at a throwaway buyer key in a temp folder that the
